@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Statistics · Poro Worlds</title><link rel="stylesheet" href="css/styles.css"></head>
+<body>
+<header><strong>Poro · LoL Worlds 2024–2026</strong><nav class="bar" style="margin:0"><a href="index.html" class=active>Statistics</a><a href="charts.html">Meta &amp; Draft</a><a href="admin.html" id=login-link>Admin</a></nav></header>
+<main>
+<div id="msg" class="msg"></div>
+<section>
+<form id="filters" class="bar">
+<label>Year<select name="year"></select></label><label>Stage<select name="stage"></select></label>
+<label>Patch<select name="patch"></select></label><label>Team<select name="team"></select></label>
+<label>Champion<select name="champion"></select></label><label>Lane<select name="position"></select></label>
+<button type="reset">Reset</button></form>
+<div class="tabs" id="tabs"><button data-tab="champions" class="active">Champions</button><button data-tab="teams">Teams</button><button data-tab="players">Players</button></div>
+<div class="bar"><button id="csv">Download CSV</button><button onclick="print()">Print</button><span class="note" id="note"></span></div>
+<div id="board" class="scroll"></div>
+</section>
+<section id="detail" hidden><h2 id="detail-title"></h2><div id="detail-body" class="scroll"></div></section>
+</main>
+<script src="js/common.js"></script><script src="js/analytics.js"></script>
+</body></html>

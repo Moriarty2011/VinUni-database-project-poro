@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meta and draft · Poro Worlds</title><link rel="stylesheet" href="css/styles.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script></head>
+<body>
+<header><strong>Poro · LoL Worlds 2024–2026</strong><nav class="bar" style="margin:0"><a href="index.html">Statistics</a><a href="charts.html" class=active>Meta &amp; Draft</a><a href="admin.html" id=login-link>Admin</a></nav></header>
+<main>
+<div id="msg" class="msg"></div>
+<div class="bar"><label>Champions shown<select id="top"><option>5</option><option selected>8</option><option>12</option></select></label>
+<button onclick="print()">Print</button></div>
+<div class="grid">
+<section><h2>Pick/ban presence by year (%)</h2><div class="chart"><canvas id="presence"></canvas></div></section>
+<section><h2>Win rate change (percentage points)</h2>
+<div class="bar"><label>From<select id="from"></select></label><label>To<select id="to"></select></label></div>
+<div class="chart"><canvas id="delta"></canvas></div><p class="note">Only champions picked at least 5 times in both years.</p></section>
+<section><h2>Average game length (minutes)</h2><div class="chart"><canvas id="duration"></canvas></div></section>
+<section><h2>Trend data</h2><div id="trend-table" class="scroll"></div></section>
+</div><br>
+<section><h2>Duo synergy</h2>
+<form id="synergy-form" class="bar"><label>Pair<select name="pair"><option value="JNG-MID">Jungle + Mid</option><option value="BOT-SUP">Bot + Support</option><option value="">Any two teammates</option></select></label>
+<label>Year<select name="year"></select></label><label>Champion<select name="champion"></select></label>
+<label>Min games: <output>3</output><input type="range" name="min_games" min="1" max="15" value="3"></label>
+<button type="button" id="synergy-csv">Download CSV</button></form>
+<div id="synergy" class="scroll"></div></section>
+<section><h2>Lane counter-picks</h2>
+<form id="matchup-form" class="bar"><label>Lane<select name="position"></select></label><label>Year<select name="year"></select></label>
+<label>Champion<select name="champion"></select></label>
+<label>Min games: <output>3</output><input type="range" name="min_games" min="1" max="10" value="3"></label>
+<button type="button" id="matchup-csv">Download CSV</button></form>
+<div id="matchups" class="scroll"></div></section>
+</main>
+<script src="js/common.js"></script><script src="js/charts.js"></script>
+</body></html>

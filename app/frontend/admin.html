@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin · Poro Worlds</title><link rel="stylesheet" href="css/styles.css"></head>
+<body>
+<header><strong>Poro · LoL Worlds 2024–2026</strong><nav class="bar" style="margin:0"><a href="index.html">Statistics</a><a href="charts.html">Meta &amp; Draft</a><a href="admin.html" class=active id=login-link>Admin</a></nav></header>
+<main>
+<div id="msg" class="msg"></div>
+<div class="bar"><div class="tabs" id="tabs" style="margin:0 auto 0 0"></div><button id="logout">Log out</button></div>
+<section id="crud">
+<form id="search" class="bar"><label>Search<input name="q"></label><button>Search</button><button type="button" id="add" class="primary">Add new</button></form>
+<form id="editor" class="bar" hidden></form>
+<div id="rows" class="scroll"></div>
+<div class="bar"><button id="prev">Previous</button><span id="pages" class="note"></span><button id="next">Next</button></div>
+</section>
+<section id="record" hidden>
+<h2>Record a match result</h2>
+<div class="bar"><label>Unfinished series<select id="series"></select></label></div>
+<p class="note" id="series-info"></p>
+<form id="game" hidden>
+<div class="bar"><label>Game #<input name="game_number" type="number" min="1" max="5" required></label>
+<label>Blue side<select name="blue_team_id"></select></label><label>Red side<input id="red" disabled></label>
+<label>Status<select name="status"><option>COMPLETED</option><option>REMAKE</option><option>FORFEIT</option></select></label>
+<label>Winner<select name="winner_id"></select></label>
+<label>Duration (seconds)<input name="duration_sec" type="number" min="0" required></label>
+<label>Played at<input name="played_at" type="datetime-local"></label></div>
+<div class="draft" id="draft"></div>
+<p><button class="primary">Save game</button></p></form>
+<div id="status-form" class="bar" hidden><label>Or set the series to<select id="new-status"><option>WALKOVER</option><option>CANCELLED</option><option>IN_PROGRESS</option><option>SCHEDULED</option></select></label>
+<label>Walkover winner<select id="walk-winner"></select></label><button id="set-status">Apply</button></div>
+</section>
+<section id="audit" hidden><h2>Audit log (latest 200)</h2>
+<form id="audit-form" class="bar"><label>Table<select name="table"><option value="">All</option><option>Match_Series</option><option>Game</option><option>Roster</option><option>Player_Game_Stats</option></select></label>
+<label>Action<select name="action"><option value="">All</option><option>INSERT</option><option>UPDATE</option><option>DELETE</option></select></label>
+<label>From<input type="date" name="from"></label><label>To<input type="date" name="to"></label><button>Filter</button></form>
+<div id="audit-rows" class="scroll"></div></section>
+</main>
+<script src="js/common.js"></script><script src="js/admin.js"></script>
+</body></html>

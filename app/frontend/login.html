@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin login · Poro Worlds</title><link rel="stylesheet" href="css/styles.css"></head>
+<body>
+<header><strong>Poro · LoL Worlds 2024–2026</strong><nav class="bar" style="margin:0"><a href="index.html">Statistics</a><a href="charts.html">Meta &amp; Draft</a><a href="admin.html" id=login-link>Admin</a></nav></header>
+<main>
+<div id="msg" class="msg"></div>
+<section style="max-width:340px;margin:40px auto"><h2>Admin login</h2>
+<form id="login" class="bar" style="flex-direction:column;align-items:stretch">
+<label>Username<input name="username" required autocomplete="username"></label>
+<label>Password<input name="password" type="password" required autocomplete="current-password"></label>
+<button class="primary">Log in</button></form></section>
+
+</main>
+<script src="js/common.js"></script>
+<script>
+document.getElementById("login").onsubmit = async (e) => {
+  e.preventDefault();
+  try { await api("/api/login", "POST", Object.fromEntries(new FormData(e.target))); location.href = "admin.html"; }
+  catch (err) { message(err.message, true); }
+};
+</script>
+</body></html>

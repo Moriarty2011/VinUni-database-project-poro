@@ -25,8 +25,8 @@ Rerunning 01 wipes the data, so repeat steps 1 and 4 after it. Chart.js loads fr
 | backend/db.py | One connection per request; viewer or admin MySQL account; sets `@app_user_id` |
 | backend/auth.py | bcrypt login, session, `create-admin` |
 | backend/entities.py | CRUD/search/sort, match recording, series status, audit log |
-| backend/analytics.py | Leaderboards, player stats, trends, synergy, matchups |
-| frontend/ | `index.html` statistics, `charts.html` meta and draft, `admin.html` |
+| backend/analytics.py | Overview KPIs, leaderboards, team/champion/player deep-dives, brackets/box scores, trends, synergy, matchups |
+| frontend/ | `index.html` Worlds Hub, `matches.html` Bracket & Post-Match Lobbies, `charts.html` Meta & Draft Lab, `admin.html` Broadcast Console, `assets/logos/` (33 team logos) |
 
 ## Design points
 - **SQL injection:** values are always bound parameters (stored procedure arguments are escaped by the

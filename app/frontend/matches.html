@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Matches &amp; Bracket · Poro Worlds (2024–2026)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+</head>
+<body>
+  <header></header>
+  <main>
+    <div id="msg" class="msg"></div>
+
+    <div class="hero-banner" style="padding:20px 26px">
+      <div class="hero-top" style="margin-bottom:0">
+        <div class="hero-copy">
+          <div class="eyebrow">Tournament Operations · 137 Series &amp; 288 Games</div>
+          <h1>Worlds Bracket &amp; Match Lobbies</h1>
+          <p>Click any Knockout, Swiss, or Play-In series to open the Broadcast Post-Match Lobby with full 10-ban drafts, 5v5 box scores, damage bars, and Fearless Draft lockouts.</p>
+        </div>
+        <div class="bar" style="margin:0">
+          <label>Edition<select id="m-year"></select></label>
+          <label>Team<select id="m-team"></select></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Worlds Knockout Bracket Tree -->
+    <section id="bracket-section">
+      <div class="section-head">
+        <h2 id="bracket-title">Worlds Knockout Stage Bracket</h2>
+        <span id="bracket-meta" class="note"></span>
+      </div>
+      <div class="bracket-wrap">
+        <div id="bracket-grid" class="bracket-grid"></div>
+      </div>
+    </section>
+
+    <!-- Full Series Feed (Play-In / Swiss / Knockout) -->
+    <section>
+      <div class="section-head">
+        <div class="tabs" id="stage-tabs" style="margin:0">
+          <button data-stage="" class="active">All Stages</button>
+          <button data-stage="Knockout">Knockout</button>
+          <button data-stage="Swiss">Swiss</button>
+          <button data-stage="Play-In">Play-In</button>
+        </div>
+        <span id="feed-count" class="note"></span>
+      </div>
+      <div id="match-feed" class="match-feed-grid"></div>
+    </section>
+  </main>
+
+  <script src="js/assets.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/modals.js"></script>
+  <script src="js/matches.js"></script>
+</body>
+</html>

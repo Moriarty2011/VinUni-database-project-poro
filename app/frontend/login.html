@@ -1,24 +1,45 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Admin login · Poro Worlds</title><link rel="stylesheet" href="css/styles.css"></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Admin Login · Poro Worlds</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
 <body>
-<header><strong>Poro · LoL Worlds 2024–2026</strong><nav class="bar" style="margin:0"><a href="index.html">Statistics</a><a href="charts.html">Meta &amp; Draft</a><a href="admin.html" id=login-link>Admin</a></nav></header>
-<main>
-<div id="msg" class="msg"></div>
-<section style="max-width:340px;margin:40px auto"><h2>Admin login</h2>
-<form id="login" class="bar" style="flex-direction:column;align-items:stretch">
-<label>Username<input name="username" required autocomplete="username"></label>
-<label>Password<input name="password" type="password" required autocomplete="current-password"></label>
-<button class="primary">Log in</button></form></section>
+  <header></header>
+  <main>
+    <div id="msg" class="msg"></div>
+    <section class="login-card">
+      <div id="login-crest"></div>
+      <div class="eyebrow">worlds_admin RBAC Portal</div>
+      <h1 style="font-size:24px;margin:4px 0 6px">Admin Sign In</h1>
+      <p class="note" style="margin:0">Authenticate to manage Worlds tournaments, rosters, Broadcast Draft Room recording, and the partitioned audit log.</p>
+      <form id="login" class="bar" style="flex-direction:column;align-items:stretch;gap:12px">
+        <label>Username<input name="username" required autocomplete="username" placeholder="admin"></label>
+        <label>Password<input name="password" type="password" required autocomplete="current-password" placeholder="••••••••"></label>
+        <button class="primary" style="padding:10px;margin-top:4px">Enter Operations Console</button>
+      </form>
+    </section>
+  </main>
 
-</main>
-<script src="js/common.js"></script>
-<script>
-document.getElementById("login").onsubmit = async (e) => {
-  e.preventDefault();
-  try { await api("/api/login", "POST", Object.fromEntries(new FormData(e.target))); location.href = "admin.html"; }
-  catch (err) { message(err.message, true); }
-};
-</script>
-</body></html>
+  <script src="js/assets.js"></script>
+  <script src="js/common.js"></script>
+  <script>
+    initNav("admin");
+    $("#login-crest").replaceChildren(poroCrestSvg("brand-crest"));
+    $("#login").onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await api("/api/login", "POST", Object.fromEntries(new FormData(e.target)));
+        location.href = "admin.html";
+      } catch (err) {
+        message(err.message, true);
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,33 +1,133 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Meta and draft · Poro Worlds</title><link rel="stylesheet" href="css/styles.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Meta &amp; Draft Lab · Poro Worlds (2024–2026)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+</head>
 <body>
-<header><strong>Poro · LoL Worlds 2024–2026</strong><nav class="bar" style="margin:0"><a href="index.html">Statistics</a><a href="charts.html" class=active>Meta &amp; Draft</a><a href="admin.html" id=login-link>Admin</a></nav></header>
-<main>
-<div id="msg" class="msg"></div>
-<div class="bar"><label>Champions shown<select id="top"><option>5</option><option selected>8</option><option>12</option></select></label>
-<button onclick="print()">Print</button></div>
-<div class="grid">
-<section><h2>Pick/ban presence by year (%)</h2><div class="chart"><canvas id="presence"></canvas></div></section>
-<section><h2>Win rate change (percentage points)</h2>
-<div class="bar"><label>From<select id="from"></select></label><label>To<select id="to"></select></label></div>
-<div class="chart"><canvas id="delta"></canvas></div><p class="note">Only champions picked at least 5 times in both years.</p></section>
-<section><h2>Average game length (minutes)</h2><div class="chart"><canvas id="duration"></canvas></div></section>
-<section><h2>Trend data</h2><div id="trend-table" class="scroll"></div></section>
-</div><br>
-<section><h2>Duo synergy</h2>
-<form id="synergy-form" class="bar"><label>Pair<select name="pair"><option value="JNG-MID">Jungle + Mid</option><option value="BOT-SUP">Bot + Support</option><option value="">Any two teammates</option></select></label>
-<label>Year<select name="year"></select></label><label>Champion<select name="champion"></select></label>
-<label>Min games: <output>3</output><input type="range" name="min_games" min="1" max="15" value="3"></label>
-<button type="button" id="synergy-csv">Download CSV</button></form>
-<div id="synergy" class="scroll"></div></section>
-<section><h2>Lane counter-picks</h2>
-<form id="matchup-form" class="bar"><label>Lane<select name="position"></select></label><label>Year<select name="year"></select></label>
-<label>Champion<select name="champion"></select></label>
-<label>Min games: <output>3</output><input type="range" name="min_games" min="1" max="10" value="3"></label>
-<button type="button" id="matchup-csv">Download CSV</button></form>
-<div id="matchups" class="scroll"></div></section>
-</main>
-<script src="js/common.js"></script><script src="js/charts.js"></script>
-</body></html>
+  <header></header>
+  <main>
+    <div id="msg" class="msg"></div>
+
+    <div class="hero-banner" style="padding:20px 26px">
+      <div class="hero-top" style="margin-bottom:14px">
+        <div class="hero-copy">
+          <div class="eyebrow">Cross-Year SQL Analytics &amp; Draft Strategy</div>
+          <h1>Meta Evolution &amp; Interactive Draft Lab</h1>
+          <p>Compare Standard Draft (2024) against Fearless Draft (2025–2026), inspect Blue/Red side advantage by stage, and use the visual Draft Companion to scout synergies and counter-picks.</p>
+        </div>
+        <div class="bar" style="margin:0">
+          <label>Top Champions<select id="top"><option>5</option><option selected>8</option><option>12</option><option>16</option></select></label>
+          <button type="button" onclick="print()">Print Report</button>
+        </div>
+      </div>
+      <!-- Q3 Fearless vs Standard Diversity KPI Cards -->
+      <div id="diversity-cards" class="edition-grid"></div>
+    </div>
+
+    <!-- Interactive Draft Companion (Visual Champion Picker -> Synergies + Counter-Picks) -->
+    <section>
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">SQL-Powered Draft Assistant</div>
+          <h2>Interactive Draft Companion · Synergies &amp; Counter-Picks</h2>
+        </div>
+        <div class="bar" style="margin:0">
+          <button type="button" id="synergy-csv">Synergy CSV</button>
+          <button type="button" id="matchup-csv">Matchups CSV</button>
+        </div>
+      </div>
+
+      <div class="draft-lab-grid">
+        <!-- Left: Visual Champion Portrait Picker -->
+        <div>
+          <div class="bar" style="margin-bottom:8px">
+            <input type="search" id="picker-search" placeholder="Filter 136 champions…" style="flex:1">
+            <button type="button" id="picker-clear">Any</button>
+          </div>
+          <div id="champ-picker" class="champ-picker-grid"></div>
+        </div>
+
+        <!-- Right: Controls + Live Duo Synergy & Lane Counter-Pick Panels -->
+        <div>
+          <form id="lab-controls" class="bar">
+            <label>Year<select name="year"></select></label>
+            <label>Synergy Pair<select name="pair">
+              <option value="JNG-MID">Jungle + Mid</option>
+              <option value="BOT-SUP">Bot + Support</option>
+              <option value="">Any Two Teammates</option>
+            </select></label>
+            <label>Counter Lane<select name="position"></select></label>
+            <label>Min Games: <output id="min-games-out">3</output><input type="range" name="min_games" min="1" max="12" value="3"></label>
+          </form>
+
+          <div id="lab-selected-banner" class="compare-dock" hidden></div>
+
+          <div class="rec-columns">
+            <div>
+              <h3>Top Teammate Synergies</h3>
+              <div id="synergy-cards"></div>
+            </div>
+            <div>
+              <h3>Strongest Lane Counter-Picks</h3>
+              <div id="matchup-cards"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cross-Year Meta Charts Grid -->
+    <div class="grid">
+      <section>
+        <h2>Pick / Ban Presence by Year (%)</h2>
+        <p class="note" style="margin:-6px 0 10px">Click any champion bar to open its full Worlds profile.</p>
+        <div class="chart"><canvas id="presence"></canvas></div>
+      </section>
+
+      <section>
+        <div class="section-head">
+          <h2>Win Rate Shift (Percentage Points)</h2>
+          <div class="bar" style="margin:0">
+            <label>From<select id="from"></select></label>
+            <label>To<select id="to"></select></label>
+          </div>
+        </div>
+        <div class="chart"><canvas id="delta"></canvas></div>
+        <p class="note" style="margin:8px 0 0">Champions picked at least 5 times in both selected years.</p>
+      </section>
+
+      <section>
+        <h2>Blue Side vs. Red Side Win Rate by Stage (%)</h2>
+        <p class="note" style="margin:-6px 0 10px">Direct from SQL Q6B side-selection telemetry across Play-In, Swiss, and Knockout.</p>
+        <div class="chart"><canvas id="side-bias"></canvas></div>
+      </section>
+
+      <section>
+        <h2>Average Game Length &amp; Champion Diversity</h2>
+        <p class="note" style="margin:-6px 0 10px">Tracks average game pace (minutes) alongside unique champions picked per Worlds edition.</p>
+        <div class="chart"><canvas id="duration"></canvas></div>
+      </section>
+    </div>
+
+    <section style="margin-top:20px">
+      <div class="section-head">
+        <h2>Detailed Cross-Year Trend Table</h2>
+        <span class="note">Click any row to open the Champion Deep-Dive modal.</span>
+      </div>
+      <div id="trend-table" class="scroll"></div>
+    </section>
+  </main>
+
+  <script src="js/assets.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/modals.js"></script>
+  <script src="js/charts.js"></script>
+</body>
+</html>

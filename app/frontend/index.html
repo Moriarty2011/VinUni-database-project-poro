@@ -1,22 +1,88 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Statistics · Poro Worlds</title><link rel="stylesheet" href="css/styles.css"></head>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Worlds Hub · Poro Worlds (2024–2026)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+</head>
 <body>
-<header><strong>Poro · LoL Worlds 2024–2026</strong><nav class="bar" style="margin:0"><a href="index.html" class=active>Statistics</a><a href="charts.html">Meta &amp; Draft</a><a href="admin.html" id=login-link>Admin</a></nav></header>
-<main>
-<div id="msg" class="msg"></div>
-<section>
-<form id="filters" class="bar">
-<label>Year<select name="year"></select></label><label>Stage<select name="stage"></select></label>
-<label>Patch<select name="patch"></select></label><label>Team<select name="team"></select></label>
-<label>Champion<select name="champion"></select></label><label>Lane<select name="position"></select></label>
-<button type="reset">Reset</button></form>
-<div class="tabs" id="tabs"><button data-tab="champions" class="active">Champions</button><button data-tab="teams">Teams</button><button data-tab="players">Players</button></div>
-<div class="bar"><button id="csv">Download CSV</button><button onclick="print()">Print</button><span class="note" id="note"></span></div>
-<div id="board" class="scroll"></div>
-</section>
-<section id="detail" hidden><h2 id="detail-title"></h2><div id="detail-body" class="scroll"></div></section>
-</main>
-<script src="js/common.js"></script><script src="js/analytics.js"></script>
-</body></html>
+  <header></header>
+  <main>
+    <div id="msg" class="msg"></div>
+
+    <!-- Hextech Worlds Hero & Live Edition Selector -->
+    <div class="hero-banner">
+      <div class="hero-top">
+        <div class="hero-copy">
+          <div class="eyebrow">League of Legends World Championship · 3NF MySQL Analytics</div>
+          <h1>Poro Worlds Esports Command</h1>
+          <p>Explore Worlds 2024–2026 champion meta tier lists, team standings with Blue/Red splits, pro player radar scouting, and Fearless Draft evolution—powered live by SQL views.</p>
+        </div>
+        <div id="kpi-strip" class="kpi-strip"></div>
+      </div>
+      <div id="edition-grid" class="edition-grid"></div>
+    </div>
+
+    <!-- Multi-Filter Interactive Leaderboard -->
+    <section>
+      <div class="section-head">
+        <div class="tabs" id="tabs" style="margin:0">
+          <button data-tab="champions" class="active">Champions Tier List</button>
+          <button data-tab="teams">Teams Standings</button>
+          <button data-tab="players">Pro Players</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <div id="team-view-toggle" hidden style="display:inline-flex;gap:4px">
+            <button type="button" id="view-cards" class="hex-btn active">Cards</button>
+            <button type="button" id="view-table" class="hex-btn">Table</button>
+          </div>
+          <button type="button" id="csv">Download CSV</button>
+          <button type="button" onclick="print()">Print</button>
+        </div>
+      </div>
+
+      <!-- Visual Lane Role Filter Pills + Live Search -->
+      <div class="bar" style="align-items:center;justify-content:space-between">
+        <div id="lane-pills" class="lane-pills"></div>
+        <input type="search" id="quick-search" class="search-input" placeholder="Search champion, team, player…" aria-label="Quick search">
+      </div>
+
+      <form id="filters" class="bar">
+        <label>Year<select name="year"></select></label>
+        <label>Stage<select name="stage"></select></label>
+        <label>Patch<select name="patch"></select></label>
+        <label>Team<select name="team"></select></label>
+        <label>Champion<select name="champion"></select></label>
+        <label>Lane<select name="position"></select></label>
+        <button type="reset">Reset Filters</button>
+      </form>
+
+      <!-- Floating Player Comparison Dock (Players tab) -->
+      <div id="compare-dock" class="compare-dock" hidden>
+        <div class="compare-pills">
+          <strong style="color:var(--hex);font-size:12px;text-transform:uppercase;letter-spacing:0.06em">Radar Compare:</strong>
+          <span id="compare-slots" class="compare-pills"></span>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button type="button" id="compare-go" class="primary" disabled>Compare Radar (0/2)</button>
+          <button type="button" id="compare-clear">Clear</button>
+        </div>
+      </div>
+
+      <p class="note" id="note" style="margin:0 0 10px"></p>
+      <div id="board" class="scroll"></div>
+      <div id="team-cards" class="team-cards-grid" hidden></div>
+    </section>
+  </main>
+
+  <script src="js/assets.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/modals.js"></script>
+  <script src="js/analytics.js"></script>
+</body>
+</html>

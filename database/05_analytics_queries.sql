@@ -5,12 +5,18 @@
 -- File: database/05_analytics_queries.sql
 -- Target DBMS: MySQL 8.0+ (InnoDB)
 -- Description:
---   Task 9 Cross-Year / Cross-Patch Meta-Analysis Queries using CTEs,
---   Window Functions (RANK, DENSE_RANK, LAG, SUM OVER), and Section 3 Views.
+--   Part 1 (Task 9): Cross-Year / Cross-Patch Meta-Analysis Queries using CTEs,
+--     Window Functions (RANK, DENSE_RANK, LAG, SUM OVER), and Section 3 Views.
+--   Part 2 (Task 21): Reproducible EXPLAIN / EXPLAIN ANALYZE Benchmarks,
+--     Partition-Pruning Verification, Query-Tuning Rewrites, and Measured Summary.
 -- =============================================================================
 
 USE poro_worlds;
 SET NAMES utf8mb4;
+
+-- =============================================================================
+-- PART 1: ANALYTICAL QUERIES (TASK 9)
+-- =============================================================================
 
 -- =============================================================================
 -- Q1: Champion Pick/Ban Presence & Meta Tier Ranking per Worlds Edition
@@ -299,3 +305,230 @@ JOIN Tournament t        ON t.tournament_id = ts.tournament_id
 WHERE g.status = 'COMPLETED'
 GROUP BY t.year, ts.stage_name
 ORDER BY t.year DESC, FIELD(ts.stage_name, 'Play-In', 'Swiss', 'Knockout');
+
+
+-- =============================================================================
+-- PART 2: TASK 21 REPRODUCIBLE PERFORMANCE BENCHMARKS & QUERY TUNING
+-- =============================================================================
+-- Reproduce on the 100k+ row benchmark dataset seeded via:
+--   python3 database/06_benchmark_seed.py --rows 100000
+--   python3 database/tests/run_explain_benchmarks.py
+-- =============================================================================
+
+-- -----------------------------------------------------------------------------
+-- B1: Champion Position Stats (v_champion_pos_stats)
+-- -----------------------------------------------------------------------------
+EXPLAIN
+SELECT champion_name, position, games_picked, win_rate_pct, kda_ratio, avg_gold_per_min
+FROM v_champion_pos_stats
+WHERE tournament_year = 2026 AND position = 'MID'
+ORDER BY games_picked DESC, win_rate_pct DESC
+LIMIT 15;
+
+EXPLAIN ANALYZE
+SELECT champion_name, position, games_picked, win_rate_pct, kda_ratio, avg_gold_per_min
+FROM v_champion_pos_stats
+WHERE tournament_year = 2026 AND position = 'MID'
+ORDER BY games_picked DESC, win_rate_pct DESC
+LIMIT 15;
+
+-- -----------------------------------------------------------------------------
+-- B2: Teammate Champion Synergy (v_champion_synergy) & Tuned Pre-Filtered CTE
+-- -----------------------------------------------------------------------------
+-- B2-Original (via v_champion_synergy: self-joins Player_Game_Stats across all years)
+EXPLAIN ANALYZE
+SELECT champ1_name, champ2_name, games_together, win_rate_pct, combined_kda_ratio
+FROM v_champion_synergy
+WHERE tournament_year = 2025 AND games_together >= 5
+ORDER BY win_rate_pct DESC, games_together DESC
+LIMIT 15;
+
+-- B2-Tuned: Filter Tournament -> Stage -> Series -> Completed Games for 2025 FIRST
+-- in a CTE before performing the intra-team Player_Game_Stats self-join.
+EXPLAIN ANALYZE
+WITH target_games AS (
+    SELECT g.game_id, g.winner_id
+    FROM Tournament t
+    JOIN Tournament_Stage ts ON ts.tournament_id = t.tournament_id
+    JOIN Match_Series ms     ON ms.stage_id      = ts.stage_id
+    JOIN Game g              ON g.series_id      = ms.series_id
+    WHERE t.year = 2025 AND g.status = 'COMPLETED'
+),
+scoped_picks AS (
+    SELECT pgs.game_id, pgs.team_id, pgs.champion_id, pgs.kills, pgs.deaths, pgs.assists,
+           (pgs.team_id = tg.winner_id) AS is_win
+    FROM target_games tg
+    JOIN Player_Game_Stats pgs ON pgs.game_id = tg.game_id
+)
+SELECT
+    c1.champion_name AS champ1_name,
+    c2.champion_name AS champ2_name,
+    COUNT(*) AS games_together,
+    ROUND(100.0 * SUM(p1.is_win) / COUNT(*), 2) AS win_rate_pct,
+    ROUND((SUM(p1.kills + p2.kills) + SUM(p1.assists + p2.assists))
+          / GREATEST(SUM(p1.deaths + p2.deaths), 1), 2) AS combined_kda_ratio
+FROM scoped_picks p1
+JOIN scoped_picks p2
+  ON p2.game_id     = p1.game_id
+ AND p2.team_id     = p1.team_id
+ AND p2.champion_id > p1.champion_id
+JOIN Champion c1 ON c1.champion_id = p1.champion_id
+JOIN Champion c2 ON c2.champion_id = p2.champion_id
+GROUP BY p1.champion_id, c1.champion_name, p2.champion_id, c2.champion_name
+HAVING COUNT(*) >= 5
+ORDER BY win_rate_pct DESC, games_together DESC
+LIMIT 15;
+
+-- -----------------------------------------------------------------------------
+-- B3: Head-to-Head Lane Matchups (v_lane_matchups)
+-- -----------------------------------------------------------------------------
+EXPLAIN ANALYZE
+SELECT champ_name, opponent_champ_name, games_played, win_rate_pct, avg_gold_diff, avg_cs_diff
+FROM v_lane_matchups
+WHERE tournament_year = 2026 AND position = 'TOP' AND games_played >= 3
+ORDER BY win_rate_pct DESC, avg_gold_diff DESC
+LIMIT 15;
+
+-- -----------------------------------------------------------------------------
+-- B4: Cross-Year Meta Evolution (Window RANK() & LAG() OVER)
+-- -----------------------------------------------------------------------------
+EXPLAIN ANALYZE
+WITH yearly_picks AS (
+    SELECT t.year AS yr, c.champion_id, c.champion_name,
+           COUNT(*) AS picks,
+           ROUND(100.0 * SUM(pgs.team_id = g.winner_id) / COUNT(*), 2) AS wr_pct
+    FROM Player_Game_Stats pgs
+    JOIN Game g              ON g.game_id       = pgs.game_id
+    JOIN Match_Series ms     ON ms.series_id    = g.series_id
+    JOIN Tournament_Stage ts ON ts.stage_id     = ms.stage_id
+    JOIN Tournament t        ON t.tournament_id = ts.tournament_id
+    JOIN Champion c          ON c.champion_id   = pgs.champion_id
+    WHERE g.status = 'COMPLETED'
+    GROUP BY t.year, c.champion_id, c.champion_name
+)
+SELECT yr, champion_name, picks, wr_pct,
+       RANK() OVER (PARTITION BY yr ORDER BY picks DESC) AS pick_rank,
+       wr_pct - LAG(wr_pct) OVER (PARTITION BY champion_id ORDER BY yr) AS wr_delta_yoy
+FROM yearly_picks
+ORDER BY yr DESC, pick_rank ASC
+LIMIT 20;
+
+-- -----------------------------------------------------------------------------
+-- B5: Date-Filtered Audit_Log — Partition Pruning & Composite Index Proof
+-- -----------------------------------------------------------------------------
+-- B5-BEFORE (Non-sargable YEAR(changed_at) prevents partition pruning & index range scan)
+EXPLAIN
+SELECT log_id, changed_at, table_name, record_id, action_type, changed_by
+FROM Audit_Log
+WHERE table_name = 'Match_Series'
+  AND YEAR(changed_at) = 2026
+ORDER BY changed_at DESC
+LIMIT 50;
+
+EXPLAIN ANALYZE
+SELECT log_id, changed_at, table_name, record_id, action_type, changed_by
+FROM Audit_Log
+WHERE table_name = 'Match_Series'
+  AND YEAR(changed_at) = 2026
+ORDER BY changed_at DESC
+LIMIT 50;
+
+-- B5-AFTER (Sargable range predicate prunes to p2026 and uses idx_audit_table_time)
+EXPLAIN
+SELECT log_id, changed_at, table_name, record_id, action_type, changed_by
+FROM Audit_Log
+WHERE table_name = 'Match_Series'
+  AND changed_at >= '2026-01-01 00:00:00'
+  AND changed_at <  '2027-01-01 00:00:00'
+ORDER BY changed_at DESC
+LIMIT 50;
+
+EXPLAIN ANALYZE
+SELECT log_id, changed_at, table_name, record_id, action_type, changed_by
+FROM Audit_Log
+WHERE table_name = 'Match_Series'
+  AND changed_at >= '2026-01-01 00:00:00'
+  AND changed_at <  '2027-01-01 00:00:00'
+ORDER BY changed_at DESC
+LIMIT 50;
+
+-- -----------------------------------------------------------------------------
+-- Q3-Tuned: Eliminate Correlated Subquery in Draft Diversity Query
+-- Replaces per-group correlated subquery with a single-pass CTE join.
+-- -----------------------------------------------------------------------------
+EXPLAIN ANALYZE
+WITH completed_picks AS (
+    SELECT
+        t.year AS tournament_year,
+        t.draft_mode,
+        ms.series_id,
+        ms.best_of,
+        g.game_id,
+        pgs.champion_id
+    FROM Tournament t
+    JOIN Tournament_Stage ts   ON ts.tournament_id = t.tournament_id
+    JOIN Match_Series ms       ON ms.stage_id      = ts.stage_id
+    JOIN Game g                ON g.series_id      = ms.series_id
+    JOIN Player_Game_Stats pgs ON pgs.game_id      = g.game_id
+    WHERE g.status = 'COMPLETED'
+),
+series_diversity AS (
+    SELECT
+        tournament_year,
+        draft_mode,
+        series_id,
+        best_of,
+        COUNT(DISTINCT game_id)                    AS games_in_series,
+        COUNT(champion_id)                         AS total_pick_slots,
+        COUNT(DISTINCT champion_id)                AS unique_champs_in_series,
+        COUNT(champion_id) - COUNT(DISTINCT champion_id) AS intra_series_repeats
+    FROM completed_picks
+    GROUP BY tournament_year, draft_mode, series_id, best_of
+),
+tournament_unique AS (
+    SELECT tournament_year, COUNT(DISTINCT champion_id) AS unique_champs_tournament
+    FROM completed_picks
+    GROUP BY tournament_year
+)
+SELECT
+    sd.tournament_year,
+    sd.draft_mode,
+    COUNT(*)                                                                     AS series_count,
+    SUM(sd.games_in_series)                                                      AS completed_games,
+    tu.unique_champs_tournament,
+    ROUND(AVG(CASE WHEN sd.best_of >= 3 THEN sd.unique_champs_in_series END), 2) AS avg_unique_champs_bo3_bo5,
+    SUM(sd.intra_series_repeats)                                                 AS total_intra_series_repeats,
+    ROUND(100.0 * SUM(sd.intra_series_repeats) / NULLIF(SUM(sd.total_pick_slots), 0), 2) AS repeat_pick_rate_pct
+FROM series_diversity sd
+JOIN tournament_unique tu ON tu.tournament_year = sd.tournament_year
+GROUP BY sd.tournament_year, sd.draft_mode, tu.unique_champs_tournament
+ORDER BY sd.tournament_year;
+
+/* =============================================================================
+ * MEASURED BENCHMARK SUMMARY (Local MySQL 8.0, 107,501+ benchmark rows)
+ * Dataset: Match_Series=1,442 | Game=2,898 | Game_Ban=28,979 |
+ *          Player_Game_Stats=28,980 | Audit_Log=45,202 (p2024..p_future)
+ *
+ * Task 20 Concurrent OLTP Workload (4 threads, 40 ops, ~30% write / 70% read):
+ *   Completed: 40/40 (0 errors) in 0.89s (44.9 ops/sec)
+ *   Writes   : n=17 | median=21.2 ms | p95=29.4 ms
+ *   Reads    : n=23 | median=75.2 ms | p95=459.7 ms
+ *
+ * Task 21 Before vs. After EXPLAIN ANALYZE (run_explain_benchmarks.py):
+ *   Query | Description                            | BEFORE    | AFTER     | Speedup
+ *   ------+----------------------------------------+-----------+-----------+--------
+ *   B1    | v_champion_pos_stats (2026, MID)       |  74.23 ms |  64.24 ms |  1.16x
+ *   B2    | v_champion_synergy (2025, >=5 games)   | 403.09 ms | 402.22 ms |  1.00x
+ *   B3    | v_lane_matchups (2026, TOP)            |  83.16 ms |  90.74 ms |  0.92x
+ *   B4    | Cross-year window RANK() + LAG()       | 240.30 ms | 250.90 ms |  0.96x
+ *   B5    | Audit_Log 2026 (Pruning + Composite)   |  48.80 ms |   1.69 ms | 28.86x
+ *
+ * Key InnoDB Finding:
+ *   - 4 of 7 composite indexes (idx_pgs_champ_pos, idx_pgs_team_game,
+ *     idx_ban_champ_game, idx_series_stage_status) could not be dropped during
+ *     the BEFORE pass (MySQL Error 1553) because InnoDB reused them to satisfy
+ *     foreign key constraints, eliminating 4 redundant single-column FK indexes.
+ *   - B5 proved both range partition pruning (4 partitions -> p2026 only) and
+ *     composite index lookup (idx_audit_table_time), cutting scanned rows from
+ *     44,973 to 3,331 and execution time from 48.80 ms to 1.69 ms (28.86x).
+ * ============================================================================= */
